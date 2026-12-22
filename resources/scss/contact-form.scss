@@ -303,25 +303,74 @@ body.contact-form-modal-open {
 }
 
 .contact-form__status {
-    margin-top: 12px;
-    padding: 11px 14px;
-    border-radius: 9px;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    margin-top: 18px;
+    padding: 16px 18px;
+    border-radius: 14px;
     font-family: var(--rv-font-ui);
+    text-align: left;
+    box-shadow: 0 8px 22px rgba(28, 8, 3, .08);
+}
+
+.contact-form__status[hidden] {
+    display: none;
+}
+
+.contact-form__status-icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.contact-form__status-copy {
+    display: grid;
+    gap: 4px;
+}
+
+.contact-form__status-copy strong {
+    font-size: 16px;
+    line-height: 1.2;
+}
+
+.contact-form__status-copy > span {
     font-size: 13px;
-    line-height: 1.4;
-    text-align: center;
+    line-height: 1.45;
 }
 
 .contact-form__status.is-success {
-    border: 1px solid rgba(45, 111, 64, .28);
-    color: #245d35;
-    background: rgba(45, 111, 64, .09);
+    border: 1px solid rgba(38, 112, 57, .38);
+    color: #1f5a30;
+    background: #edf8ef;
+}
+
+.contact-form__status.is-success .contact-form__status-icon {
+    background: #2f7a45;
+    box-shadow: 0 0 0 6px rgba(47, 122, 69, .10);
 }
 
 .contact-form__status.is-error {
-    border: 1px solid rgba(159, 46, 36, .26);
-    color: #84241c;
-    background: rgba(159, 46, 36, .08);
+    border: 1px solid rgba(159, 46, 36, .36);
+    color: #7b211a;
+    background: #fff1ef;
+}
+
+.contact-form__status.is-error .contact-form__status-icon {
+    background: #a9362d;
+    box-shadow: 0 0 0 6px rgba(169, 54, 45, .10);
+}
+
+.contact-form.is-sent .contact-form__footer .figma-button {
+    background: #2f7a45;
+    color: #fff;
 }
 
 .contact-form__honeypot {
