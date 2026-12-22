@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\ProductResource\Pages\ManageProducts;
-use App\Mail\ContactFormMessage;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -14,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -31,6 +31,8 @@ class TelegramAlertsTest extends TestCase
 
     private const TELEGRAM = 'https://api.telegram.org/bot123456:abc_DE-f/sendMessage';
 
+    private ArrayTransport $mail;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -46,7 +48,10 @@ class TelegramAlertsTest extends TestCase
             self::TELEGRAM => Http::response(['ok' => true, 'result' => ['message_id' => 1]]),
             'https://api.telegram.org/bot123456:abc_DE-f/getUpdates*' => Http::response(['ok' => true, 'result' => []]),
         ]);
-        Mail::fake();
+        // Render actual email and return a SentMessage without contacting an SMTP server.
+        config(['mail.default' => 'local_smtp']);
+        $this->mail = new ArrayTransport;
+        Mail::mailer('local_smtp')->setSymfonyTransport($this->mail);
     }
 
     public function test_checkout_and_verified_payment_deliver_separate_alerts_once(): void
@@ -185,13 +190,15 @@ class TelegramAlertsTest extends TestCase
             'message' => 'Початок <звернення> & '.str_repeat('🌻', 3500).' Кінець звернення.',
             'consent' => '1',
         ];
-        $this->postJson(route('contact.submit'), [...$contact, 'website' => 'bot.example.test'])->assertOk();
-        $this->postJson(route('contact.submit'), [...$contact, 'message' => ''])->assertSessionHasErrors('message');
-        Mail::assertNothingSent();
+        $this->postJson(route('contact.submit'), [...$contact, 'website' => 'bot.example.test'])
+            ->assertUnprocessable()->assertJsonValidationErrors('website');
+        $this->postJson(route('contact.submit'), [...$contact, 'message' => ''])
+            ->assertUnprocessable()->assertJsonValidationErrors('message');
+        $this->assertCount(0, $this->mail->messages());
         $this->assertDatabaseCount('telegram_alerts', 0);
 
-        $this->postJson(route('contact.submit'), $contact)->assertOk();
-        Mail::assertSent(ContactFormMessage::class, 1);
+        $this->postJson(route('contact.submit'), $contact)->assertOk()->assertJsonPath('sent', true);
+        $this->assertCount(1, $this->mail->messages());
         $this->assertSame(0, DB::table('telegram_alerts')->whereNotNull('message')->count());
         $messages = $this->sentMessages();
         $this->assertGreaterThan(1, $messages->count());
@@ -217,7 +224,10 @@ class TelegramAlertsTest extends TestCase
             'message' => 'Тестове звернення через форму сайту.', 'consent' => '1',
         ])->assertOk();
 
-        Mail::assertSent(ContactFormMessage::class, 1);
+        $message = $this->mail->messages()->sole()->getOriginalMessage();
+        $this->assertSame('info@ridnavira.com.ua', $message->getTo()[0]->getAddress());
+        $this->assertSame('sender@example.test', $message->getReplyTo()[0]->getAddress());
+        $this->assertStringContainsString('Тестове звернення через форму сайту.', $message->getHtmlBody());
         $this->assertDatabaseCount('telegram_alerts', 0);
         Http::assertNothingSent();
     }

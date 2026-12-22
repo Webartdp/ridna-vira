@@ -8,6 +8,7 @@ use App\Mail\ContactFormMessage;
 use App\Services\TelegramAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -19,14 +20,8 @@ final class ContactFormController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
-        // Honeypot: return a neutral success response without sending anything.
-        if ($request->filled('website')) {
-            return response()->json([
-                'message' => 'Ваше звернення прийнято.',
-            ]);
-        }
-
         $validated = $request->validate([
+            'website' => ['prohibited'],
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'email:rfc', 'max:190'],
             'phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+()\-\s]{7,40}$/'],
@@ -46,6 +41,7 @@ final class ContactFormController extends Controller
             'message' => ['required', 'string', 'min:20', 'max:4000'],
             'consent' => ['accepted'],
         ], [
+            'website.prohibited' => 'Повторіть спробу без автозаповнення форми.',
             'name.required' => 'Вкажіть ім’я та прізвище.',
             'name.min' => 'Ім’я та прізвище мають містити щонайменше 2 символи.',
             'email.required' => 'Вкажіть електронну пошту.',
@@ -73,22 +69,11 @@ final class ContactFormController extends Controller
         $validated['source_url'] = route('contact');
         $validated['ip'] = (string) $request->ip();
 
-        $recipient = self::RECIPIENT;
-
-        try {
-            Mail::to($recipient)->send(new ContactFormMessage($validated));
-        } catch (Throwable $primaryException) {
-            report($primaryException);
-
-            try {
-                Mail::mailer('local_smtp')->to($recipient)->send(new ContactFormMessage($validated));
-            } catch (Throwable $fallbackException) {
-                report($fallbackException);
-
-                return response()->json([
-                    'message' => 'Не вдалося надіслати звернення. Спробуйте ще раз трохи пізніше.',
-                ], 500);
-            }
+        if (! $this->sendMail($validated)) {
+            return response()->json([
+                'sent' => false,
+                'message' => 'Не вдалося надіслати звернення. Спробуйте пізніше або напишіть на '.self::RECIPIENT.'.',
+            ], 503);
         }
 
         $details = [
@@ -104,7 +89,50 @@ final class ContactFormController extends Controller
         app(TelegramAlerts::class)->enqueue('contact:'.Str::uuid(), '✉️ Нове звернення з сайту', array_filter($details, filled(...)));
 
         return response()->json([
-            'message' => 'Звернення успішно надіслано Управі. Відповідь надійде на вказану електронну пошту.',
+            'sent' => true,
+            'message' => 'Поштовий сервер прийняв звернення для Управи. Відповідь надійде на вказану електронну пошту.',
         ]);
+    }
+
+    private function sendMail(array $data): bool
+    {
+        $primary = config('mail.default');
+        if (in_array(config("mail.mailers.{$primary}.transport"), ['log', 'array'], true)) {
+            // Never relay development or test messages to the real mailbox.
+            if (! app()->isProduction()) {
+                Log::warning('Contact mail disabled outside production.', ['mailer' => $primary]);
+
+                return false;
+            }
+
+            $primary = 'local_smtp';
+        }
+
+        foreach (array_unique([$primary, 'local_smtp']) as $mailer) {
+            try {
+                $sent = Mail::mailer($mailer)->to(self::RECIPIENT)->send(new ContactFormMessage($data));
+            } catch (Throwable $exception) {
+                Log::warning('Contact mail failed.', [
+                    'mailer' => $mailer,
+                    'error' => $exception::class,
+                    'code' => $exception->getCode(),
+                ]);
+
+                continue;
+            }
+
+            // A listener can cancel delivery. Do not bypass it by retrying.
+            if ($sent === null) {
+                Log::warning('Contact mail cancelled.', ['mailer' => $mailer]);
+
+                return false;
+            }
+
+            Log::info('Contact mail accepted.', ['mailer' => $mailer, 'message_id' => $sent->getMessageId()]);
+
+            return true;
+        }
+
+        return false;
     }
 }

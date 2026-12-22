@@ -77,7 +77,7 @@ if (contactPanel) {
                         </label>
 
                         <label class="contact-form__field contact-form__field--wide">
-                            <span>Текст звернення <b aria-hidden="true">*</b></span>
+                            <span>Текст звернення (від 20 символів) <b aria-hidden="true">*</b></span>
                             <textarea name="message" rows="4" minlength="20" maxlength="4000" required placeholder="Коротко опишіть суть звернення та зручний спосіб зв’язку"></textarea>
                             <small class="contact-form__error" data-error-for="message"></small>
                         </label>
@@ -130,6 +130,7 @@ if (contactPanel) {
         : '';
 
     const openModal = () => {
+        if (form.classList.contains('is-sent')) clearErrors();
         if (typeof modal.showModal === 'function') {
             modal.showModal();
         } else {
@@ -180,10 +181,16 @@ if (contactPanel) {
         statusTitle.textContent = '';
         statusMessage.textContent = '';
         form.classList.remove('is-sent');
+        submitButton.textContent = 'Надіслати звернення';
     };
 
     const showFieldErrors = (errors = {}) => {
         Object.entries(errors).forEach(([name, messages]) => {
+            if (name === 'website') {
+                form.elements.namedItem('website').value = '';
+                return;
+            }
+
             const field = form.elements.namedItem(name);
             const message = form.querySelector(`[data-error-for="${name}"]`);
 
@@ -211,15 +218,22 @@ if (contactPanel) {
         statusTitle.textContent = success ? 'Звернення надіслано' : 'Не вдалося надіслати';
         statusMessage.textContent = message;
         form.classList.toggle('is-sent', success);
-        status.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (!form.querySelector('.is-invalid')) {
+            status.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
 
         if (success) {
             submitButton.textContent = 'Надіслано ✓';
         }
     };
 
+    form.addEventListener('input', () => {
+        if (form.classList.contains('is-sent')) clearErrors();
+    });
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (submitButton.disabled) return;
         clearErrors();
 
         submitButton.disabled = true;
@@ -244,22 +258,32 @@ if (contactPanel) {
                 credentials: 'same-origin',
             });
 
-            const payload = await response.json().catch(() => ({}));
-
-            if (response.status === 422) {
-                showFieldErrors(payload.errors ?? {});
-                showStatus('Перевірте заповнення виділених полів.', 'error');
+            if (response.status === 419) {
+                showStatus('Сеанс завершився. Скопіюйте текст звернення й оновіть сторінку.', 'error');
                 return;
             }
 
-            if (!response.ok) {
-                throw new Error(payload.message || 'Не вдалося надіслати звернення.');
+            if (response.status === 429) {
+                showStatus('Забагато спроб. Спробуйте ще раз за хвилину.', 'error');
+                return;
+            }
+
+            const payload = await response.json().catch(() => null);
+            if (response.status === 422 && payload?.errors) {
+                showFieldErrors(payload.errors);
+                showStatus(payload.errors.website?.[0] ?? 'Перевірте заповнення виділених полів.', 'error');
+                return;
+            }
+
+            if (!response.ok || response.redirected || payload?.sent !== true) {
+                showStatus('Сервер не підтвердив відправлення. Спробуйте пізніше або напишіть на info@ridnavira.com.ua.', 'error');
+                return;
             }
 
             form.reset();
-            showStatus(payload.message || 'Звернення успішно надіслано.', 'success');
-        } catch (error) {
-            showStatus(error instanceof Error ? error.message : 'Не вдалося надіслати звернення.', 'error');
+            showStatus(payload.message, 'success');
+        } catch {
+            showStatus('Не вдалося отримати підтвердження. Перевірте з’єднання з інтернетом.', 'error');
         } finally {
             submitButton.disabled = false;
             if (!form.classList.contains('is-sent')) {
