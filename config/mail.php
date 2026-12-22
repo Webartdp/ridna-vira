@@ -70,6 +70,17 @@ return [
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
         ],
 
+        'local_smtp' => [
+            'transport' => 'smtp',
+            'scheme' => null,
+            'host' => '127.0.0.1',
+            'port' => 25,
+            'username' => null,
+            'password' => null,
+            'timeout' => 10,
+            'local_domain' => parse_url((string) env('APP_URL', 'https://ridnavira.com.ua'), PHP_URL_HOST) ?: 'ridnavira.com.ua',
+        ],
+
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),
