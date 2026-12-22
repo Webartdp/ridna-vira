@@ -30,7 +30,7 @@ class RenderContentPage
             return $next($request);
         }
         $page->refresh();
-        if ($page->section === 'communities') {
+        if (in_array($page->section, ['communities', 'news'], true)) {
             return $next($request);
         }
         if ($page->editor_mode === 'reading') {
