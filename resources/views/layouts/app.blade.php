@@ -15,15 +15,15 @@
     @stack('styles')
     <style>
         @font-face {
-            font-family: 'DAS';
-            src: url('{{ asset('fonts/DAS.woff2') }}?v={{ @filemtime(public_path('fonts/DAS.woff2')) ?: 1 }}') format('woff2');
+            font-family: 'Shafarik';
+            src: url('{{ asset('fonts/Shafarik-Regular.woff2') }}?v={{ @filemtime(public_path('fonts/Shafarik-Regular.woff2')) ?: 1 }}') format('woff2');
             font-style: normal;
             font-weight: 400;
             font-display: swap;
         }
 
         :root {
-            --rv-font-display: 'DAS', 'Holos', 'Kyiv Region', sans-serif;
+            --rv-font-display: 'Shafarik', 'Holos', 'Kyiv Region', sans-serif;
         }
 
         h1, h2, h3, h4, h5, h6 {
