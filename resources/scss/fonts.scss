@@ -16,8 +16,16 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: 'DAS';
+    src: url('/fonts/DAS.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
 :root {
-    --rv-font-display: 'Holos', sans-serif;
+    --rv-font-display: 'DAS', 'Holos', sans-serif;
     --rv-font-ui: 'Kyiv Region', sans-serif;
     --rv-font-body: Arial, sans-serif;
 }
