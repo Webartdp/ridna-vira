@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\ContentPage;
+use App\Support\Cms;
+use App\Support\CmsHtml;
+use App\Support\ContentImages;
 use App\Support\Publications;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -40,7 +44,26 @@ final class PublicationController extends Controller
         if (! empty($entry['redirect'])) {
             return redirect($entry['redirect'], 301);
         }
-        $content = file_get_contents(resource_path('content/publications/'.$entry['path']));
+        if (! empty($entry['cms'])) {
+            $page = ContentPage::withTrashed()
+                ->where('section', $section)
+                ->where('path', '/'.trim(request()->path(), '/'))
+                ->first();
+
+            abort_unless($page && $page->visible() && $page->is_override, 404);
+
+            $body = Cms::fragment($page->body ?? '') ?? ($page->body ?? '');
+            $content = ContentImages::render(CmsHtml::render($body), $page);
+
+            if ($page->video_url && preg_match('~(?:youtu\\.be/|youtube\\.com/(?:watch\\?v=|embed/|shorts/))([A-Za-z0-9_-]{11})(?:[?&#/]|$)~', $page->video_url, $video)) {
+                $entry['videos'] = [$video[1]];
+            }
+            $entry['title'] = $page->title;
+            $entry['excerpt'] = $page->excerpt ?? ($entry['excerpt'] ?? '');
+            $entry['date'] = ($page->published_at ?? $page->created_at)->format('Y-m-d');
+        } else {
+            $content = file_get_contents(resource_path('content/publications/'.$entry['path']));
+        }
 
         return view('pages.publication', [
             'entry' => $entry, 'section' => $section, 'content' => $content,
