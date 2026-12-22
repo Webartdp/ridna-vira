@@ -16,7 +16,7 @@ use Throwable;
 
 final class ContactFormController extends Controller
 {
-    private const RECIPIENT = 'help@jaromir.com.ua';
+    private const RECIPIENT = 'info@ridnavira.com.ua';
 
     public function __invoke(Request $request): JsonResponse
     {
