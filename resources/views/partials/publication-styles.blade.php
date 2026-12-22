@@ -23,6 +23,8 @@
     .publication-categories a { padding: 10px 14px; border: 1px solid #d8c8b0; border-radius: 8px; color: #6a401c; background: #fffcf6; font-family: var(--rv-font-ui); font-size: 13px; }
     .publication-categories .is-current { background: #6a401c; color: #fff; }
     .publication-meta { margin: 16px 0 0; color: #80653d; font-family: var(--rv-font-ui); font-size: 14px; }
+    .publication-cover { display: flex; justify-content: center; margin: 0 0 32px; }
+    .publication-cover img { display: block; width: auto; max-width: min(100%, 760px); height: auto; margin-inline: auto; }
     .publication-prose img { display: block; max-width: 100%; max-height: 900px; width: auto; height: auto; }
     .publication-prose p:has(> img + img) { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
     .publication-prose p:has(> img + img) > img { max-width: min(100%, 340px); margin: 0; }
