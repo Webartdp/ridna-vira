@@ -35,7 +35,7 @@
     }
 
     .home-latest-products__card {
-        font-family: var(--rv-font-ui);
+        font-family: var(--rv-font-ui) !important;
         display: flex;
         flex-direction: column;
         height: 100%;
