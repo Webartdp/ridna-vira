@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Mail\ContactFormMessage;
-use App\Models\SiteSetting;
 use App\Services\TelegramAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -74,7 +73,7 @@ final class ContactFormController extends Controller
         $validated['source_url'] = route('contact');
         $validated['ip'] = (string) $request->ip();
 
-        $recipient = SiteSetting::read('contact_email', self::RECIPIENT);
+        $recipient = self::RECIPIENT;
 
         try {
             Mail::to($recipient)->send(new ContactFormMessage($validated));
