@@ -14,7 +14,7 @@ $shadow: 0 6px 11px rgba(28, 8, 3, .41);
     --rv-paper-start: #{$paper-start};
     --rv-paper-end: #{$paper-end};
     --rv-shadow: #{$shadow};
-    --rv-font-display: 'Holos Text', sans-serif;
+    --rv-font-display: 'DAS', 'Holos', sans-serif;
     --rv-font-ui: 'Kyiv Region', 'Montserrat', sans-serif;
     --rv-font-body: Arial, sans-serif;
 }
@@ -59,6 +59,16 @@ h2,
 h3,
 p {
     margin-top: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: var(--rv-font-display);
+    font-weight: 400;
 }
 
 .figma-container {
