@@ -9,14 +9,6 @@
 }
 
 @font-face {
-    font-family: 'Holos';
-    src: url('/fonts/Holos-Bold.ttf') format('truetype');
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-}
-
-@font-face {
     font-family: 'Shafarik';
     src: url('/fonts/Shafarik-Regular.woff2') format('woff2');
     font-style: normal;
@@ -25,7 +17,7 @@
 }
 
 :root {
-    --rv-font-display: 'Shafarik', 'Holos', sans-serif;
+    --rv-font-display: 'Shafarik', sans-serif;
     --rv-font-ui: 'Kyiv Region', sans-serif;
     --rv-font-body: Arial, sans-serif;
 }
