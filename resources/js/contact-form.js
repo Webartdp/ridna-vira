@@ -99,7 +99,13 @@ if (contactPanel) {
                         <button class="figma-button" type="submit" data-contact-form-submit>Надіслати звернення</button>
                     </div>
 
-                    <div class="contact-form__status" data-contact-form-status role="status" aria-live="polite" hidden></div>
+                    <div class="contact-form__status" data-contact-form-status role="status" aria-live="polite" hidden>
+                        <span class="contact-form__status-icon" data-contact-form-status-icon aria-hidden="true"></span>
+                        <span class="contact-form__status-copy">
+                            <strong data-contact-form-status-title></strong>
+                            <span data-contact-form-status-message></span>
+                        </span>
+                    </div>
                 </form>
             </div>
         </div>
@@ -112,6 +118,9 @@ if (contactPanel) {
     const form = modal.querySelector('[data-contact-form]');
     const submitButton = modal.querySelector('[data-contact-form-submit]');
     const status = modal.querySelector('[data-contact-form-status]');
+    const statusIcon = modal.querySelector('[data-contact-form-status-icon]');
+    const statusTitle = modal.querySelector('[data-contact-form-status-title]');
+    const statusMessage = modal.querySelector('[data-contact-form-status-message]');
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
     const xsrfCookie = document.cookie
         .split('; ')
@@ -167,7 +176,10 @@ if (contactPanel) {
 
         status.hidden = true;
         status.className = 'contact-form__status';
-        status.textContent = '';
+        statusIcon.textContent = '';
+        statusTitle.textContent = '';
+        statusMessage.textContent = '';
+        form.classList.remove('is-sent');
     };
 
     const showFieldErrors = (errors = {}) => {
@@ -191,10 +203,19 @@ if (contactPanel) {
     };
 
     const showStatus = (message, type) => {
+        const success = type === 'success';
+
         status.hidden = false;
         status.className = `contact-form__status is-${type}`;
-        status.textContent = message;
-        status.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        statusIcon.textContent = success ? '✓' : '!';
+        statusTitle.textContent = success ? 'Звернення надіслано' : 'Не вдалося надіслати';
+        statusMessage.textContent = message;
+        form.classList.toggle('is-sent', success);
+        status.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        if (success) {
+            submitButton.textContent = 'Надіслано ✓';
+        }
     };
 
     form.addEventListener('submit', async (event) => {
@@ -241,7 +262,9 @@ if (contactPanel) {
             showStatus(error instanceof Error ? error.message : 'Не вдалося надіслати звернення.', 'error');
         } finally {
             submitButton.disabled = false;
-            submitButton.textContent = 'Надіслати звернення';
+            if (!form.classList.contains('is-sent')) {
+                submitButton.textContent = 'Надіслати звернення';
+            }
         }
     });
 }
