@@ -8,16 +8,8 @@
     font-weight: 400;
 }
 
-@font-face {
-    font-family: 'Holos';
-    src: url('/fonts/Holos-Bold.ttf') format('truetype');
-    font-display: swap;
-    font-style: normal;
-    font-weight: 700;
-}
-
 :root {
-    --rv-font-display: 'Shafarik', 'Holos', 'Kyiv Region', sans-serif;
+    --rv-font-display: 'Shafarik', 'Kyiv Region', sans-serif;
     --rv-font-ui: 'Kyiv Region', sans-serif;
     --rv-font-body: Arial, sans-serif;
 }
