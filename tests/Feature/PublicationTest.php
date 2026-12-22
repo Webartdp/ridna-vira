@@ -2,14 +2,50 @@
 
 namespace Tests\Feature;
 
+use App\Models\ContentPage;
 use App\Support\ArticleContent;
 use App\Support\Cms;
 use App\Support\Publications;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PublicationTest extends TestCase
 {
+    use RefreshDatabase;
+
+
+    public function test_cms_news_and_imported_news_use_the_same_publication_template(): void
+    {
+        $this->withoutVite();
+
+        $page = ContentPage::create([
+            'section' => 'news',
+            'path' => '/novyny/cms-template-check',
+            'title' => 'CMS новина',
+            'excerpt' => 'Короткий опис',
+            'editor_mode' => 'reading',
+            'body' => '<article class="legacy"><h1>Старий шаблон</h1><div class="article-prose"><p>CMS текст новини.</p></div></article>',
+            'is_published' => true,
+            'published_at' => now()->subMinute(),
+        ]);
+        $page->forceFill(['is_override' => true])->saveQuietly();
+
+        $cms = $this->get('/novyny/cms-template-check')->assertOk();
+        $cms->assertSee('article-reader', false)
+            ->assertSee('publication-title', false)
+            ->assertSee('CMS текст новини.')
+            ->assertDontSee('class="shop-panel prose"', false)
+            ->assertDontSee('Старий шаблон');
+
+        $imported = (new Publications)->entries('news')[0];
+        if (! empty($imported['redirect'])) {
+            $imported = collect((new Publications)->entries('news'))->first(fn ($entry) => empty($entry['redirect']) && empty($entry['cms']));
+        }
+        $native = $this->get(route('news.show', $imported['slug']))->assertOk();
+        $native->assertSee('article-reader', false)->assertSee('publication-title', false);
+    }
+
     public function test_homepage_displays_twelve_real_distinct_material_links_and_real_news_dates(): void
     {
         $this->withoutVite();
