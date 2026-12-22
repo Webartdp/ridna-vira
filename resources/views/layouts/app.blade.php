@@ -13,6 +13,24 @@
     <meta name="description" content="@yield('description', 'Офіційний портал Духовного центру Рідна Віра')">
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
     @stack('styles')
+    <style>
+        @font-face {
+            font-family: 'DAS';
+            src: url('{{ asset('fonts/DAS.woff2') }}?v={{ @filemtime(public_path('fonts/DAS.woff2')) ?: 1 }}') format('woff2');
+            font-style: normal;
+            font-weight: 400;
+            font-display: swap;
+        }
+
+        :root {
+            --rv-font-display: 'DAS', 'Holos', 'Kyiv Region', sans-serif;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: var(--rv-font-display) !important;
+            font-weight: 400;
+        }
+    </style>
     @if(request()->routeIs('home'))
         @include('partials.home-latest-product-styles')
     @endif
