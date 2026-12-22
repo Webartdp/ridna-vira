@@ -23,7 +23,7 @@
         }
 
         :root {
-            --rv-font-display: 'Shafarik', 'Holos', 'Kyiv Region', sans-serif;
+            --rv-font-display: 'Shafarik', 'Kyiv Region', sans-serif;
         }
 
         h1, h2, h3, h4, h5, h6 {
