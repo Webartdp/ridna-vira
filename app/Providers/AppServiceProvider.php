@@ -16,6 +16,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -35,6 +36,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Connect to Exim over loopback, but verify the mail domain on its STARTTLS certificate.
+        Mail::extend('loopback_smtp', static function (array $config) {
+            $transport = Mail::createSymfonyTransport(['transport' => 'smtp'] + $config);
+            $stream = $transport->getStream();
+            $options = $stream->getStreamOptions();
+            $options['ssl']['peer_name'] = $config['peer_name'];
+            $options['ssl']['verify_peer'] = true;
+            $options['ssl']['verify_peer_name'] = true;
+            $options['ssl']['SNI_enabled'] = true;
+            $stream->setStreamOptions($options);
+
+            return $transport;
+        });
+
         foreach ([ContentPage::class, MediaAsset::class] as $model) {
             Gate::policy($model, ContentPolicy::class);
         }

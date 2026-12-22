@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Tests\TestCase;
 
@@ -31,9 +32,43 @@ class ContactFormTest extends TestCase
         Http::preventStrayRequests();
         config([
             'mail.default' => 'local_smtp',
+            'mail.contact_mailer' => null,
             'services.telegram.bot_token' => null,
         ]);
         Mail::mailer('local_smtp')->setSymfonyTransport(new ArrayTransport);
+    }
+
+    public function test_local_exim_requires_verified_tls_for_the_mail_host_over_loopback(): void
+    {
+        $transport = Mail::createSymfonyTransport(config('mail.mailers.local_smtp'));
+        $this->assertInstanceOf(EsmtpTransport::class, $transport);
+        $this->assertTrue($transport->isTlsRequired());
+        $this->assertSame('', $transport->getUsername());
+        $stream = $transport->getStream();
+        $this->assertSame('127.0.0.1', $stream->getHost());
+        $this->assertSame(25, $stream->getPort());
+        $ssl = $stream->getStreamOptions()['ssl'];
+        $this->assertSame('mail.ridnavira.com.ua', $ssl['peer_name']);
+        $this->assertTrue($ssl['SNI_enabled']);
+        $this->assertTrue($ssl['verify_peer']);
+        $this->assertTrue($ssl['verify_peer_name']);
+    }
+
+    public function test_production_contacts_bypass_account_smtp_without_changing_other_mail(): void
+    {
+        config(['mail.default' => 'smtp']);
+        Mail::mailer('smtp')->setSymfonyTransport(new ArrayTransport);
+        $this->withoutMiddleware();
+        $this->app['env'] = 'production';
+
+        try {
+            $this->postJson(route('contact.submit'), self::DATA)->assertOk()->assertJsonPath('sent', true);
+            $this->assertCount(1, Mail::mailer('local_smtp')->getSymfonyTransport()->messages());
+            $this->assertSame('smtp', config('mail.default'));
+            $this->assertCount(0, Mail::mailer('smtp')->getSymfonyTransport()->messages());
+        } finally {
+            $this->app['env'] = 'testing';
+        }
     }
 
     public function test_browser_gets_json_field_errors_without_redirects_or_mail(): void

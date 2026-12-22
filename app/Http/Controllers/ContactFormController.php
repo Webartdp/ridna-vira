@@ -96,16 +96,12 @@ final class ContactFormController extends Controller
 
     private function sendMail(array $data): bool
     {
-        $primary = config('mail.default');
+        // The production inbox is hosted by the same Exim instance as the site.
+        $primary = config('mail.contact_mailer') ?: (app()->isProduction() ? 'local_smtp' : config('mail.default'));
         if (in_array(config("mail.mailers.{$primary}.transport"), ['log', 'array'], true)) {
-            // Never relay development or test messages to the real mailbox.
-            if (! app()->isProduction()) {
-                Log::warning('Contact mail disabled outside production.', ['mailer' => $primary]);
+            Log::warning('Contact mail disabled for non-delivery transport.', ['mailer' => $primary]);
 
-                return false;
-            }
-
-            $primary = 'local_smtp';
+            return false;
         }
 
         foreach (array_unique([$primary, 'local_smtp']) as $mailer) {

@@ -15,6 +15,7 @@ return [
     */
 
     'default' => env('MAIL_MAILER', 'log'),
+    'contact_mailer' => env('CONTACT_MAILER'),
 
     /*
     |--------------------------------------------------------------------------
@@ -71,8 +72,10 @@ return [
         ],
 
         'local_smtp' => [
-            'transport' => 'smtp',
-            'scheme' => null,
+            'transport' => 'loopback_smtp',
+            'scheme' => 'smtp',
+            'require_tls' => true,
+            'peer_name' => env('LOCAL_SMTP_PEER_NAME', 'mail.ridnavira.com.ua'),
             'host' => '127.0.0.1',
             'port' => 25,
             'username' => null,
