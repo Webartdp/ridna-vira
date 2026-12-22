@@ -19,6 +19,15 @@
                 @if (!empty($entry['author']))<span data-article-author>{{ $entry['author'] }}</span>@endif
             </p>
         </header>
+        @if (!empty($entry['_cms_image_managed']) && !empty($entry['image']))
+            <figure class="publication-cover">
+                @include('partials.publication-image', [
+                    'visual' => $entry['image'],
+                    'imageAlt' => $entry['title'],
+                    'sizes' => '(min-width: 900px) 760px, calc(100vw - 40px)',
+                ])
+            </figure>
+        @endif
         <div class="article-prose publication-prose">{!! $content !!}</div>
         @if (!empty($entry['videos']))
             @if ($section === 'news')
