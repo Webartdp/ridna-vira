@@ -74,14 +74,22 @@ final class ContactFormController extends Controller
         $validated['source_url'] = route('contact');
         $validated['ip'] = (string) $request->ip();
 
-        try {
-            Mail::to(SiteSetting::read('contact_email', self::RECIPIENT))->send(new ContactFormMessage($validated));
-        } catch (Throwable $exception) {
-            report($exception);
+        $recipient = SiteSetting::read('contact_email', self::RECIPIENT);
 
-            return response()->json([
-                'message' => 'Не вдалося надіслати звернення. Спробуйте ще раз трохи пізніше.',
-            ], 500);
+        try {
+            Mail::to($recipient)->send(new ContactFormMessage($validated));
+        } catch (Throwable $primaryException) {
+            report($primaryException);
+
+            try {
+                Mail::mailer('sendmail')->to($recipient)->send(new ContactFormMessage($validated));
+            } catch (Throwable $fallbackException) {
+                report($fallbackException);
+
+                return response()->json([
+                    'message' => 'Не вдалося надіслати звернення. Спробуйте ще раз трохи пізніше.',
+                ], 500);
+            }
         }
 
         $details = [
