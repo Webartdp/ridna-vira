@@ -81,7 +81,7 @@ final class ContactFormController extends Controller
             report($primaryException);
 
             try {
-                Mail::mailer('sendmail')->to($recipient)->send(new ContactFormMessage($validated));
+                Mail::mailer('local_smtp')->to($recipient)->send(new ContactFormMessage($validated));
             } catch (Throwable $fallbackException) {
                 report($fallbackException);
 
